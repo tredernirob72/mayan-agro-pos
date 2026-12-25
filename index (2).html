@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#075e54"><title>মায়ান এগ্রো POS</title>
+<style>
+:root{--green:#087765;--deep:#064e48;--bg:#f3f6f7;--ink:#142b2a;--muted:#6c7b7a;--red:#c62845;--line:#e3e9e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Bengali",sans-serif}
+header{background:var(--deep);color:#fff;padding:17px 16px 14px;position:sticky;top:0;z-index:5;box-shadow:0 2px 9px #0002}
+.head{display:flex;align-items:center;justify-content:space-between;max-width:1100px;margin:auto}.brand{font-weight:800;font-size:21px}.sub{font-size:12px;opacity:.8}.wrap{max-width:1100px;margin:auto;padding:16px 14px 90px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:7px 3px calc(7px + env(safe-area-inset-bottom));z-index:6}
+nav button{border:0;background:none;color:#687775;font-size:11px;padding:5px 7px;display:grid;gap:3px;justify-items:center}nav button b{font-size:20px}nav button.active{color:var(--green);font-weight:800}
+h2{font-size:19px;margin:7px 0 14px}h3{font-size:16px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 2px 5px #102a2808}.metric small{color:var(--muted);display:block}.metric strong{display:block;font-size:23px;margin-top:5px}.green{color:var(--green)}.red{color:var(--red)}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}.action{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px 6px;text-align:center;font-weight:700;color:var(--ink);font-size:13px}.action span{display:block;font-size:23px;margin-bottom:5px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:15px;margin:12px 0}
+label{display:block;font-size:13px;color:#526260;margin:10px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid #d7e0de;border-radius:10px;font:inherit;background:#fff;color:var(--ink)}button.primary,.primary{background:var(--green);color:white;border:0;border-radius:10px;padding:12px 15px;font:inherit;font-weight:700;width:100%;margin-top:12px}button.secondary{background:#eaf3f1;color:var(--deep);border:0;border-radius:9px;padding:9px 12px;font:inherit;font-weight:700}button.danger{background:#fff0f2;color:var(--red);border:1px solid #ffd4db;border-radius:9px;padding:8px 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.muted{color:var(--muted);font-size:12px}.item{padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item strong{display:block}.pill{font-size:11px;background:#e8f5f1;color:var(--green);padding:4px 8px;border-radius:20px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:22px}.hide{display:none!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.total{font-size:22px;font-weight:800;color:var(--green)}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}.actions{grid-template-columns:repeat(6,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><div class="brand">🌾 মায়ান এগ্রো POS</div><div class="sub">দোকানের বিক্রি, স্টক ও হিসাব</div></div><button class="secondary" onclick="backup()">⬇ ব্যাকআপ</button></div></header>
+<main class="wrap">
+<section id="home">
+<h2>ড্যাশবোর্ড</h2>
+<div class="grid">
+<div class="card metric"><small>আজকের বিক্রি</small><strong id="todaySales">৳০</strong></div>
+<div class="card metric"><small>আজকের খরচ</small><strong id="todayExpense">৳০</strong></div>
+<div class="card metric"><small>আজকের লাভ (আনুমানিক)</small><strong id="todayProfit">৳০</strong></div>
+<div class="card metric"><small>মোট পণ্যের ধরন</small><strong id="productCount">০</strong></div>
+<div class="card metric"><small>স্টকের মোট পরিমাণ</small><strong id="stockCount">০</strong></div>
+<div class="card metric"><small>কাস্টমারের কাছে বাকি</small><strong id="dueTotal" class="red">৳০</strong></div>
+</div>
+<div class="actions">
+<button class="action" onclick="show('sale')"><span>🛒</span>পণ্য বিক্রি</button>
+<button class="action" onclick="show('products')"><span>📦</span>পণ্য যোগ</button>
+<button class="action" onclick="show('purchase')"><span>🚚</span>মাল ক্রয়</button>
+<button class="action" onclick="show('expense')"><span>💸</span>খরচ</button>
+<button class="action" onclick="show('customers')"><span>👥</span>কাস্টমার</button>
+<button class="action" onclick="show('wallets')"><span>💳</span>ব্যাংক/ওয়ালেট</button><button class="action" onclick="show('recharge')"><span>📱</span>মোবাইল রিচার্জ</button><button class="action" onclick="show('reports')"><span>📊</span>রিপোর্ট</button>
+</div>
+<div class="panel"><h3>সাম্প্রতিক বিক্রি</h3><div id="recentSales"></div></div>
+</section>
+
+<section id="sale" class="hide"><h2>পণ্য বিক্রি</h2><div class="panel">
+<label>পণ্য নির্বাচন</label><select id="saleProduct"></select>
+<div class="two"><div><label>পরিমাণ</label><input id="saleQty" type="number" min="0.01" step="0.01" value="1"></div><div><label>বিক্রয় মূল্য (প্রতি একক)</label><input id="salePrice" type="number" min="0" step="0.01"></div></div>
+<label>কাস্টমারের নাম (ঐচ্ছিক)</label><input id="saleCustomer" placeholder="যেমন: রহিম">
+<div class="two"><div><label>পরিশোধ</label><input id="salePaid" type="number" min="0" step="0.01" placeholder="০"></div><div><label>পেমেন্ট মাধ্যম</label><select id="saleMethod"><option>ক্যাশ</option><option>বিকাশ পার্সোনাল</option><option>বিকাশ এজেন্ট</option><option>নগদ পার্সোনাল</option><option>নগদ এজেন্ট</option><option>রকেট পার্সোনাল</option><option>রকেট এজেন্ট</option><option>উপায়</option><option>ইসলামী ব্যাংক</option><option>অন্যান্য ব্যাংক</option><option>বাকি</option></select></div></div>
+<button class="primary" onclick="addSale()">বিক্রি সংরক্ষণ করুন</button><p class="muted">বাকি থাকলে কাস্টমারের নামে জমা হবে। বিক্রয়মূল্য ও পরিশোধের পরিমাণ ঠিক করে দিন।</p></div><div class="panel"><h3>বিক্রির তালিকা</h3><div id="salesList"></div></div></section>
+
+<section id="products" class="hide"><h2>পণ্য ও স্টক</h2><div class="panel"><h3>নতুন পণ্য যোগ করুন</h3>
+<label>পণ্যের নাম</label><input id="pName" placeholder="যেমন: নারিশ ব্রয়লার ফিড">
+<div class="two"><div><label>ক্রয় মূল্য</label><input id="pCost" type="number" min="0" step="0.01"></div><div><label>বিক্রয় মূল্য</label><input id="pPrice" type="number" min="0" step="0.01"></div></div>
+<div class="two"><div><label>প্রাথমিক স্টক</label><input id="pStock" type="number" min="0" step="0.01"></div><div><label>একক</label><select id="pUnit"><option>বস্তা</option><option>কেজি</option><option>পিস</option><option>লিটার</option><option>প্যাকেট</option></select></div></div>
+<button class="primary" onclick="addProduct()">পণ্য সংরক্ষণ করুন</button></div>
+<div class="panel"><h3>পণ্যের তালিকা</h3><div id="productList"></div></div></section>
+
+<section id="purchase" class="hide"><h2>মাল ক্রয় / স্টক বাড়ানো</h2><div class="panel">
+<label>পণ্য</label><select id="buyProduct"></select><div class="two"><div><label>পরিমাণ</label><input id="buyQty" type="number" min="0.01" step="0.01" value="1"></div><div><label>প্রতি এককের ক্রয় মূল্য</label><input id="buyCost" type="number" min="0" step="0.01"></div></div>
+<label>সাপ্লায়ার (ঐচ্ছিক)</label><input id="supplier" placeholder="সাপ্লায়ারের নাম">
+<button class="primary" onclick="addPurchase()">ক্রয় সংরক্ষণ করুন</button></div><div class="panel"><h3>ক্রয়ের ইতিহাস</h3><div id="purchaseList"></div></div></section>
+
+<section id="expense" class="hide"><h2>দোকানের খরচ</h2><div class="panel"><label>খরচের বিবরণ</label><input id="eNote" placeholder="যেমন: দোকান ভাড়া / বিদ্যুৎ বিল"><label>টাকার পরিমাণ</label><input id="eAmount" type="number" min="0.01" step="0.01"><button class="primary" onclick="addExpense()">খরচ সংরক্ষণ করুন</button></div><div class="panel"><h3>খরচের তালিকা</h3><div id="expenseList"></div></div></section>
+
+<section id="customers" class="hide"><h2>কাস্টমার ও বাকি</h2><div class="panel"><label>কাস্টমারের নাম</label><input id="cName" placeholder="নাম"><label>মোবাইল নম্বর (ঐচ্ছিক)</label><input id="cPhone" placeholder="01XXXXXXXXX"><button class="primary" onclick="addCustomer()">কাস্টমার যোগ করুন</button></div><div class="panel"><h3>কাস্টমার তালিকা</h3><div id="customerList"></div></div></section>
+
+
+<section id="wallets" class="hide"><h2>ব্যাংক ও মোবাইল ওয়ালেট</h2>
+<div class="panel"><h3>হিসাবের ব্যালেন্স</h3><div id="walletBalances" class="grid"></div></div>
+<div class="panel"><h3>টাকা জমা / উত্তোলন / সমন্বয়</h3>
+<label>হিসাব নির্বাচন</label><select id="walletAccount"></select>
+<div class="two"><div><label>লেনদেনের ধরন</label><select id="walletType"><option value="in">টাকা জমা</option><option value="out">টাকা উত্তোলন</option><option value="adjust">ব্যালেন্স নির্ধারণ</option></select></div><div><label>টাকার পরিমাণ</label><input id="walletAmount" type="number" min="0.01" step="0.01" placeholder="৳"></div></div>
+<label>বিবরণ</label><input id="walletNote" placeholder="যেমন: ক্যাশ থেকে বিকাশে জমা">
+<button class="primary" onclick="addWalletTxn()">লেনদেন সংরক্ষণ</button></div>
+<div class="panel"><h3>সাম্প্রতিক লেনদেন</h3><div id="walletHistory"></div></div></section>
+
+<section id="recharge" class="hide"><h2>মোবাইল রিচার্জ</h2>
+<div class="grid"><div class="card metric"><small>আজকের রিচার্জ</small><strong id="rchToday">৳০</strong></div><div class="card metric"><small>আজকের কমিশন</small><strong id="rchCommission">৳০</strong></div><div class="card metric"><small>মোট রিচার্জ</small><strong id="rchTotal">৳০</strong></div></div>
+<div class="panel"><h3>নতুন রিচার্জ এন্ট্রি</h3>
+<label>অপারেটর</label><select id="rchOperator"><option>Grameenphone (GP)</option><option>Banglalink (BL)</option><option>Robi</option><option>Airtel</option><option>Teletalk</option></select>
+<label>মোবাইল নম্বর</label><input id="rchPhone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11">
+<div class="two"><div><label>রিচার্জের টাকা</label><input id="rchAmount" type="number" min="1" step="1" placeholder="৳"></div><div><label>কমিশন / লাভ</label><input id="rchCommissionInput" type="number" min="0" step="0.01" value="0"></div></div>
+<label>যে হিসাব থেকে টাকা কাটা হবে</label><select id="rchWallet"></select>
+<label>স্ট্যাটাস</label><select id="rchStatus"><option value="success">সফল</option><option value="pending">অপেক্ষমাণ</option><option value="failed">ব্যর্থ</option></select>
+<label>নোট (ঐচ্ছিক)</label><input id="rchNote" placeholder="ট্রানজেকশন আইডি / মন্তব্য">
+<button class="primary" onclick="addRecharge()">রিচার্জ সংরক্ষণ করুন</button>
+<p class="muted">এটি ম্যানুয়াল হিসাবের এন্ট্রি; অপারেটরের নেটওয়ার্কে স্বয়ংক্রিয় রিচার্জ পাঠায় না। সফল রিচার্জে নির্বাচিত ওয়ালেট থেকে টাকা বাদ হবে।</p></div>
+<div class="panel"><h3>রিচার্জের ইতিহাস</h3><div id="rechargeList"></div></div></section>
+
+<section id="reports" class="hide"><h2>রিপোর্ট ও হিসাব</h2><div class="grid">
+<div class="card metric"><small>মোট বিক্রি</small><strong id="rSales">৳০</strong></div><div class="card metric"><small>মোট ক্রয়</small><strong id="rPurchase">৳০</strong></div><div class="card metric"><small>মোট খরচ</small><strong id="rExpense">৳০</strong></div><div class="card metric"><small>আনুমানিক মোট লাভ</small><strong id="rProfit">৳০</strong></div><div class="card metric"><small>মোট বাকি</small><strong id="rDue">৳০</strong></div></div>
+<div class="panel"><h3>ডাটা ব্যবস্থাপনা</h3><button class="secondary" onclick="backup()">ডাটা ব্যাকআপ ডাউনলোড</button> <label>ব্যাকআপ ফাইল থেকে ডাটা ফেরত আনুন</label><input type="file" id="restoreFile" accept=".json" onchange="restore(event)"><p class="muted">ডাটা এই ব্রাউজারের এই ডিভাইসে থাকে। ব্রাউজারের ডাটা মুছে ফেললে তথ্য হারাতে পারে—নিয়মিত ব্যাকআপ রাখুন।</p><button class="danger" onclick="clearData()">সব ডাটা মুছুন</button></div></section>
+</main>
+<nav>
+<button class="active" data-page="home" onclick="show('home')"><b>⌂</b>হোম</button>
+<button data-page="sale" onclick="show('sale')"><b>🛒</b>বিক্রি</button>
+<button data-page="products" onclick="show('products')"><b>📦</b>পণ্য</button>
+<button data-page="purchase" onclick="show('purchase')"><b>🚚</b>ক্রয়</button>
+<button data-page="wallets" onclick="show('wallets')"><b>💳</b>হিসাব</button><button data-page="recharge" onclick="show('recharge')"><b>📱</b>রিচার্জ</button><button data-page="reports" onclick="show('reports')"><b>☰</b>রিপোর্ট</button>
+</nav>
+<script>
+const KEY='mayan_agro_pos_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"products":[],"sales":[],"purchases":[],"expenses":[],"customers":[]}');
+// নতুন হিসাবের ডাটা যোগ; আগের দোকানের ডাটা অক্ষত থাকবে।
+db.wallets=db.wallets||[
+{id:'cash',name:'ক্যাশ',balance:0},{id:'bkash_personal',name:'বিকাশ পার্সোনাল',balance:0},
+{id:'bkash_agent',name:'বিকাশ এজেন্ট',balance:0},{id:'nagad_personal',name:'নগদ পার্সোনাল',balance:0},
+{id:'nagad_agent',name:'নগদ এজেন্ট',balance:0},{id:'rocket_personal',name:'রকেট পার্সোনাল',balance:0},
+{id:'rocket_agent',name:'রকেট এজেন্ট',balance:0},{id:'upay',name:'উপায়',balance:0},
+{id:'ibbl',name:'ইসলামী ব্যাংক',balance:0},{id:'other_bank',name:'অন্যান্য ব্যাংক',balance:0}];
+db.walletTxns=db.walletTxns||[]; db.recharges=db.recharges||[];
+
+const money=n=>'৳'+Number(n||0).toLocaleString('en-BD',{maximumFractionDigits:2});
+const num=id=>Number(document.getElementById(id).value||0);
+const val=id=>document.getElementById(id).value.trim();
+const date=()=>new Date().toLocaleDateString('en-CA');
+const today=()=>new Date().toLocaleDateString('bn-BD');
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function show(page){document.querySelectorAll('main section').forEach(s=>s.classList.add('hide'));document.getElementById(page).classList.remove('hide');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));render();window.scrollTo(0,0)}
+function addProduct(){let name=val('pName');if(!name)return alert('পণ্যের নাম লিখুন');db.products.push({id:Date.now(),name,cost:num('pCost'),price:num('pPrice'),stock:num('pStock'),unit:val('pUnit')});['pName','pCost','pPrice','pStock'].forEach(x=>document.getElementById(x).value='');save();alert('পণ্য যোগ হয়েছে')}
+function addSale(){let id=Number(val('saleProduct')),p=db.products.find(x=>x.id===id),q=num('saleQty'),price=num('salePrice'),paid=num('salePaid'),customer=val('saleCustomer');if(!p)return alert('আগে পণ্য যোগ করুন');if(q<=0||q>p.stock)return alert('স্টক পর্যাপ্ত নেই বা পরিমাণ ভুল');if(price<0||paid<0||paid>q*price)return alert('বিক্রয় মূল্য/পরিশোধ যাচাই করুন');let total=q*price;p.stock-=q;let method=val('saleMethod');db.sales.unshift({id:Date.now(),product:p.name,qty:q,unit:p.unit,price,total,paid,due:total-paid,customer,method,date:date(),time:new Date().toLocaleTimeString('bn-BD')});
+if(paid>0&&method!=='বাকি'){let w=db.wallets.find(x=>x.name===method)||db.wallets.find(x=>x.id==='cash');if(w){w.balance+=paid;db.walletTxns.unshift({id:Date.now()+2,walletId:w.id,type:'in',amount:paid,note:'বিক্রির টাকা: '+p.name,date:date(),source:'sale'});}}if(customer&&total>paid){let c=db.customers.find(x=>x.name===customer);if(!c){c={id:Date.now()+1,name:customer,phone:'',due:0};db.customers.push(c)}c.due+=total-paid}save();document.getElementById('saleQty').value=1;document.getElementById('salePaid').value='';alert('বিক্রি সংরক্ষিত হয়েছে')}
+function addPurchase(){let p=db.products.find(x=>x.id===Number(val('buyProduct'))),q=num('buyQty'),cost=num('buyCost');if(!p||q<=0||cost<0)return alert('তথ্য সঠিকভাবে দিন');p.stock+=q;p.cost=cost;db.purchases.unshift({id:Date.now(),product:p.name,qty:q,cost,total:q*cost,supplier:val('supplier'),date:date()});save();alert('ক্রয় সংরক্ষিত হয়েছে')}
+function addExpense(){let note=val('eNote'),amount=num('eAmount');if(!note||amount<=0)return alert('বিবরণ ও সঠিক পরিমাণ দিন');db.expenses.unshift({id:Date.now(),note,amount,date:date()});save();document.getElementById('eNote').value='';document.getElementById('eAmount').value='';}
+function addCustomer(){let name=val('cName');if(!name)return alert('নাম লিখুন');db.customers.push({id:Date.now(),name,phone:val('cPhone'),due:0});save();document.getElementById('cName').value='';document.getElementById('cPhone').value=''}
+function collectDue(id){let c=db.customers.find(x=>x.id===id);if(!c||c.due<=0)return;let a=Number(prompt('কত টাকা জমা দিল? বাকি: '+money(c.due)));if(!a||a<=0||a>c.due)return alert('পরিমাণ সঠিক নয়');c.due-=a;db.sales.unshift({id:Date.now(),product:'বাকি আদায় - '+c.name,qty:1,unit:'বার',price:a,total:a,paid:a,due:0,customer:c.name,date:date(),time:new Date().toLocaleTimeString('bn-BD'),collection:true});save()}
+function delProduct(id){if(confirm('পণ্যটি মুছবেন?')){db.products=db.products.filter(x=>x.id!==id);save()}}
+
+const walletName=id=>(db.wallets.find(w=>w.id===id)||{}).name||'অজানা হিসাব';
+function addWalletTxn(){
+ let w=db.wallets.find(x=>x.id===val('walletAccount')),type=val('walletType'),amount=num('walletAmount'),note=val('walletNote');
+ if(!w||amount<=0)return alert('হিসাব ও সঠিক টাকার পরিমাণ দিন');
+ if(type==='out'&&amount>w.balance)return alert('এই হিসাবে পর্যাপ্ত ব্যালেন্স নেই');
+ if(type==='in')w.balance+=amount;else if(type==='out')w.balance-=amount;else w.balance=amount;
+ db.walletTxns.unshift({id:Date.now(),walletId:w.id,type,amount,note:note||'ম্যানুয়াল হিসাব',date:date()});
+ document.getElementById('walletAmount').value='';document.getElementById('walletNote').value='';save();alert('হিসাব সংরক্ষণ হয়েছে');
+}
+function addRecharge(){
+ let operator=val('rchOperator'),phone=val('rchPhone'),amount=num('rchAmount'),commission=num('rchCommissionInput'),wallet=db.wallets.find(x=>x.id===val('rchWallet')),status=val('rchStatus'),note=val('rchNote');
+ if(!/^01[3-9]\d{8}$/.test(phone))return alert('সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন');
+ if(amount<=0||commission<0||!wallet)return alert('রিচার্জের তথ্য সঠিকভাবে দিন');
+ if(status==='success'&&wallet.balance<amount)return alert('নির্বাচিত হিসাবে পর্যাপ্ত ব্যালেন্স নেই। আগে ব্যালেন্স যোগ করুন।');
+ db.recharges.unshift({id:Date.now(),operator,phone,amount,commission,walletId:wallet.id,status,note,date:date(),time:new Date().toLocaleTimeString('bn-BD')});
+ if(status==='success'){wallet.balance-=amount;wallet.balance+=commission;db.walletTxns.unshift({id:Date.now()+1,walletId:wallet.id,type:'out',amount,note:'রিচার্জ '+operator+' / '+phone,date:date(),source:'recharge'});if(commission>0)db.walletTxns.unshift({id:Date.now()+2,walletId:wallet.id,type:'in',amount:commission,note:'রিচার্জ কমিশন '+operator,date:date(),source:'commission'});}
+ ['rchPhone','rchAmount','rchNote'].forEach(id=>document.getElementById(id).value='');document.getElementById('rchCommissionInput').value='0';save();alert('রিচার্জের হিসাব সংরক্ষণ হয়েছে');
+}
+
+function render(){let sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0),ds=db.sales.filter(x=>x.date===date()&&!x.collection),de=db.expenses.filter(x=>x.date===date());
+document.getElementById('todaySales').textContent=money(sum(ds,'total'));document.getElementById('todayExpense').textContent=money(sum(de,'amount'));document.getElementById('todayProfit').textContent=money(ds.reduce((s,x)=>{let p=db.products.find(p=>p.name===x.product);return s+x.total-(p?p.cost*x.qty:0)},0)-sum(de,'amount'));
+document.getElementById('productCount').textContent=db.products.length.toLocaleString('bn-BD');document.getElementById('stockCount').textContent=db.products.reduce((s,p)=>s+p.stock,0).toLocaleString('bn-BD');document.getElementById('dueTotal').textContent=money(sum(db.customers,'due'));
+let opts=db.products.map(p=>`<option value="${p.id}">${esc(p.name)} — স্টক ${p.stock} ${p.unit}</option>`).join('')||'<option value="">পণ্য নেই</option>';['saleProduct','buyProduct'].forEach(id=>document.getElementById(id).innerHTML=opts);
+let p=db.products.find(x=>x.id===Number(val('saleProduct')))||db.products[0];if(p&&document.activeElement.id!=='salePrice')document.getElementById('salePrice').value=p.price;
+if(p&&document.activeElement.id!=='buyCost')document.getElementById('buyCost').value=p.cost;
+document.getElementById('recentSales').innerHTML=list(db.sales.slice(0,5),x=>`<div class="item row"><div><strong>${esc(x.product)}</strong><span class="muted">${x.date} · ${esc(x.customer||'সাধারণ বিক্রি')}</span></div><b>${money(x.total)}</b></div>`);
+document.getElementById('salesList').innerHTML=list(db.sales,x=>`<div class="item row"><div><strong>${esc(x.product)} · ${x.qty} ${x.unit}</strong><span class="muted">${x.date} · ${esc(x.customer||'কাস্টমার নেই')} · পরিশোধ ${money(x.paid)} · বাকি ${money(x.due)}</span></div><b>${money(x.total)}</b></div>`);
+document.getElementById('productList').innerHTML=list(db.products,x=>`<div class="item row"><div><strong>${esc(x.name)}</strong><span class="muted">স্টক ${x.stock} ${x.unit} · ক্রয় ${money(x.cost)} · বিক্রয় ${money(x.price)}</span></div><button class="danger" onclick="delProduct(${x.id})">মুছুন</button></div>`);
+document.getElementById('purchaseList').innerHTML=list(db.purchases,x=>`<div class="item row"><div><strong>${esc(x.product)} · ${x.qty}</strong><span class="muted">${x.date} · ${esc(x.supplier||'')}</span></div><b>${money(x.total)}</b></div>`);
+document.getElementById('expenseList').innerHTML=list(db.expenses,x=>`<div class="item row"><div><strong>${esc(x.note)}</strong><span class="muted">${x.date}</span></div><b>${money(x.amount)}</b></div>`);
+document.getElementById('customerList').innerHTML=list(db.customers,x=>`<div class="item row"><div><strong>${esc(x.name)}</strong><span class="muted">${esc(x.phone||'')} · বাকি ${money(x.due)}</span></div><button class="secondary" onclick="collectDue(${x.id})">বাকি আদায়</button></div>`);
+document.getElementById('rSales').textContent=money(sum(db.sales.filter(x=>!x.collection),'total'));document.getElementById('rPurchase').textContent=money(sum(db.purchases,'total'));document.getElementById('rExpense').textContent=money(sum(db.expenses,'amount'));document.getElementById('rDue').textContent=money(sum(db.customers,'due'));document.getElementById('rProfit').textContent=money(db.sales.filter(x=>!x.collection).reduce((s,x)=>{let pr=db.products.find(p=>p.name===x.product);return s+x.total-(pr?pr.cost*x.qty:0)},0)-sum(db.expenses,'amount'));
+
+// Wallet and recharge UI
+const walletOpts=db.wallets.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('');
+['walletAccount','rchWallet'].forEach(id=>{let el=document.getElementById(id);if(el){let old=el.value;el.innerHTML=walletOpts;if(old)el.value=old;}});
+document.getElementById('walletBalances').innerHTML=db.wallets.map(w=>`<div class="card metric"><small>${esc(w.name)}</small><strong>${money(w.balance)}</strong></div>`).join('');
+document.getElementById('walletHistory').innerHTML=list(db.walletTxns.slice(0,40),x=>`<div class="item row"><div><strong>${esc(walletName(x.walletId))} · ${x.type==='in'?'জমা':x.type==='out'?'খরচ':'ব্যালেন্স সেট'}</strong><span class="muted">${esc(x.note||'')} · ${x.date}</span></div><b class="${x.type==='out'?'red':'green'}">${x.type==='out'?'−':'+'}${money(x.amount)}</b></div>`);
+let todayR=db.recharges.filter(x=>x.date===date()&&x.status==='success');
+document.getElementById('rchToday').textContent=money(todayR.reduce((s,x)=>s+x.amount,0));
+document.getElementById('rchCommission').textContent=money(todayR.reduce((s,x)=>s+x.commission,0));
+document.getElementById('rchTotal').textContent=money(db.recharges.filter(x=>x.status==='success').reduce((s,x)=>s+x.amount,0));
+document.getElementById('rechargeList').innerHTML=list(db.recharges.slice(0,100),x=>`<div class="item row"><div><strong>${esc(x.operator)} · ${esc(x.phone)}</strong><span class="muted">${x.date} · ${esc(walletName(x.walletId))} · ${x.status==='success'?'সফল':x.status==='pending'?'অপেক্ষমাণ':'ব্যর্থ'} · কমিশন ${money(x.commission)} ${esc(x.note||'')}</span></div><b>${money(x.amount)}</b></div>`);
+
+}
+function list(arr,fn){return arr.length?arr.map(fn).join(''):'<div class="empty">এখনো কোনো তথ্য নেই</div>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mayan-agro-backup-'+date()+'.json';a.click();URL.revokeObjectURL(a.href)}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.products||!x.sales)throw 0;if(confirm('বর্তমান ডাটা প্রতিস্থাপন করবেন?')){db=x;save();alert('ব্যাকআপ ফেরত আনা হয়েছে')}}catch(_){alert('ফাইলটি সঠিক ব্যাকআপ নয়')}};r.readAsText(f)}
+function clearData(){if(confirm('সতর্কতা: সব পণ্য, বিক্রি ও হিসাব মুছে যাবে। নিশ্চিত?')&&confirm('শেষবার নিশ্চিত করুন—ব্যাকআপ আছে তো?')){db={products:[],sales:[],purchases:[],expenses:[],customers:[]};save()}}
+document.getElementById('saleProduct').addEventListener('change',()=>render());document.getElementById('buyProduct').addEventListener('change',()=>render());
+render();
+</script></body></html>
